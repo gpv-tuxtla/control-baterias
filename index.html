@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Baterías en Apoyo a Clientes</title>
+  <meta name="description" content="Dashboard compartido en modo solo lectura para seguimiento de baterías otorgadas en apoyo a clientes." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2'><rect x='2' y='7' width='18' height='11' rx='2'/><path d='M22 11v3'/><path d='M6 12h4'/><path d='M8 10v4'/><path d='M14 12h3'/></svg>" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --placeholder: #94a3b8;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-fg: #ffffff;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #0891b2;
+      --chart-3: #059669;
+      --chart-4: #d97706;
+      --chart-5: #4f46e5;
+      --chart-6: #64748b;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+      color-scheme: light;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-muted: #182235;
+      --border: #263248;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #f87171;
+      --chart-1: #60a5fa;
+      --chart-2: #22d3ee;
+      --chart-3: #34d399;
+      --chart-4: #fbbf24;
+      --chart-5: #818cf8;
+      --chart-6: #94a3b8;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    @media (min-width: 640px) {
+      .container { padding: 26px 24px 44px; gap: 20px; }
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    @media (min-width: 768px) {
+      .header { flex-direction: row; align-items: center; justify-content: space-between; }
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: color-mix(in srgb, var(--primary) 13%, transparent);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent);
+    }
+    .brand h1 {
+      margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.015em;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    @media (min-width: 640px) { .brand h1 { font-size: 20px; } }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+
+    .readonly-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: color-mix(in srgb, var(--success) 13%, transparent);
+      color: var(--success);
+      border: 1px solid color-mix(in srgb, var(--success) 28%, transparent);
+    }
+    .readonly-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 500;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      cursor: pointer; text-decoration: none; white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+    .btn:hover { background: var(--surface-muted); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-icon { width: 34px; height: 34px; padding: 0; }
+    .spin { animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Banner */
+    .banner {
+      border-radius: 10px; padding: 12px 14px; font-size: 12.5px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+      background: color-mix(in srgb, var(--warning) 10%, var(--surface));
+      color: var(--text);
+    }
+    .banner-info {
+      border-color: color-mix(in srgb, var(--primary) 30%, transparent);
+      background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+    }
+    .banner-err {
+      border-color: color-mix(in srgb, var(--error) 35%, transparent);
+      background: color-mix(in srgb, var(--error) 10%, var(--surface));
+    }
+    .banner-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+    .banner-text strong { font-weight: 600; }
+    .banner-text span { color: var(--text-muted); font-size: 12px; }
+
+    /* Cards */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: var(--shadow);
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    @media (min-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    }
+    .kpi-card {
+      padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+      text-align: left; width: 100%; border-radius: 12px; background: var(--surface);
+      border: 1px solid var(--border); box-shadow: var(--shadow); color: var(--text);
+      transition: border-color 140ms ease, transform 140ms ease;
+    }
+    button.kpi-card { cursor: pointer; font-family: inherit; }
+    button.kpi-card:hover { transform: translateY(-1px); }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .kpi-label { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+    .kpi-mid { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .kpi-value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    @media (min-width: 640px) { .kpi-value { font-size: 30px; } }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .progress { height: 6px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; border: 1px solid var(--border); }
+    .progress > div { height: 100%; border-radius: 999px; transition: width 260ms ease; }
+
+    /* Charts */
+    .charts-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 1024px) {
+      .charts-grid { grid-template-columns: 7fr 5fr; }
+    }
+    .chart-card { padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .chart-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
+    .chart-head p { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+    .legend { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text-muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+    .chart-body { width: 100%; overflow-x: auto; min-height: 205px; display: flex; align-items: center; justify-content: center; }
+
+    .type-list { display: flex; flex-direction: column; gap: 8px; justify-content: center; flex: 1; }
+    .type-btn {
+      width: 100%; background: transparent; border: none; padding: 6px 8px; margin: 0 -8px;
+      width: calc(100% + 16px); border-radius: 8px; cursor: pointer; text-align: left; color: var(--text);
+      transition: background 140ms ease; font-family: inherit;
+    }
+    .type-btn:hover, .type-btn.active { background: var(--surface-muted); }
+    .type-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; margin-bottom: 4px; }
+    .type-name { font-weight: 500; }
+    .type-btn.active .type-name { color: var(--primary); font-weight: 600; }
+    .type-meta { color: var(--text-muted); font-size: 12px; }
+    .type-meta strong { color: var(--text); }
+    .type-bar { height: 8px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
+    .type-bar > div { height: 100%; border-radius: 999px; transition: width 260ms ease; }
+    .bar-hover { cursor: pointer; transition: opacity 140ms ease; }
+    .bar-hover:hover { opacity: 0.82; }
+
+    /* Table section */
+    .table-card { overflow: hidden; }
+    .toolbar { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .toolbar-row { display: flex; flex-direction: column; gap: 10px; }
+    @media (min-width: 640px) {
+      .toolbar-row { flex-direction: row; align-items: center; }
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 0; }
+    .search-wrap svg {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      color: var(--text-muted); pointer-events: none;
+    }
+    .input {
+      width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 12.5px;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      font-family: inherit; transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .input::placeholder { color: var(--placeholder); }
+    .input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent); }
+    .search-input { padding-left: 34px; }
+
+    .seg-wrap { display: flex; align-items: center; gap: 8px; }
+    .segmented {
+      display: inline-flex; padding: 3px; border-radius: 8px;
+      background: var(--surface-muted); border: 1px solid var(--border);
+      white-space: nowrap; overflow-x: auto;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--text-muted); cursor: pointer;
+      padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; font-family: inherit;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); font-weight: 600; }
+
+    .filters-secondary { display: none; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+    .filters-secondary.open { display: flex; }
+    @media (min-width: 640px) {
+      .filters-secondary { display: flex; }
+      .mobile-only { display: none !important; }
+    }
+    .filter-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); min-width: 140px; flex: 1; }
+    @media (min-width: 640px) { .filter-field { flex: 0 0 auto; } }
+    .toolbar-right { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 12px; color: var(--text-muted); }
+
+    .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+      font-size: 12px; cursor: pointer; font-family: inherit;
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent);
+    }
+
+    .table-wrap { display: none; overflow-x: auto; }
+    @media (min-width: 640px) { .table-wrap { display: block; } }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead tr { background: var(--surface-muted); border-bottom: 1px solid var(--border); }
+    th { padding: 11px 16px; font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+    .sort-btn {
+      background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .sort-btn:hover { color: var(--text); }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 120ms ease; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+    td { padding: 12px 16px; font-size: 12.5px; vertical-align: middle; }
+    .cell-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .type-tag {
+      display: inline-flex; padding: 2px 8px; border-radius: 6px; font-size: 12px;
+      background: var(--surface-muted); border: 1px solid var(--border); color: var(--text); white-space: nowrap;
+    }
+    .badge {
+      display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+      font-size: 12px; font-weight: 500; white-space: nowrap;
+    }
+    .badge-ok {
+      background: color-mix(in srgb, var(--success) 15%, transparent);
+      color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
+    }
+    .badge-pending {
+      background: color-mix(in srgb, var(--warning) 15%, transparent);
+      color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 32%, transparent);
+    }
+    .badge-overdue {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      color: var(--error); border: 1px solid color-mix(in srgb, var(--error) 32%, transparent);
+    }
+
+    /* Mobile Cards */
+    .mobile-list { display: block; }
+    @media (min-width: 640px) { .mobile-list { display: none; } }
+    .m-card { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .m-card:last-child { border-bottom: none; }
+    .m-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .m-vin { font-size: 12.5px; font-weight: 600; word-break: break-all; }
+    .m-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .m-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: var(--surface-muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; font-size: 12px;
+    }
+    .m-label { color: var(--text-muted); font-size: 11.5px; }
+    .m-val { font-weight: 600; margin-top: 2px; }
+    .m-note { font-size: 12px; color: var(--text-muted); }
+
+    .empty { padding: 44px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .empty h3 { margin: 4px 0 0; font-size: 14px; }
+    .empty p { margin: 0; font-size: 12.5px; color: var(--text-muted); max-width: 380px; }
+
+    .footer {
+      padding: 10px 16px; border-top: 1px solid var(--border); background: var(--surface-muted);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--text-muted);
+    }
+    .footer a { color: var(--primary); text-decoration: none; font-weight: 500; }
+    .footer a:hover { text-decoration: underline; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 50; max-width: 360px;
+      padding: 10px 14px; border-radius: 10px; background: var(--surface);
+      border: 1px solid var(--border); box-shadow: 0 10px 25px rgba(0,0,0,0.16);
+      font-size: 12.5px; display: flex; align-items: center; gap: 8px;
+    }
+    .toast-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .card, .kpi-card { box-shadow: none !important; border: 1px solid #d4d4d8 !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="18" height="11" rx="2"></rect>
+            <path d="M22 11v3"></path>
+            <path d="M6 12h4"></path>
+            <path d="M8 10v4"></path>
+            <path d="M14 12h3"></path>
+          </svg>
+        </div>
+        <div style="min-width:0;">
+          <h1>
+            Control de Baterías en Apoyo
+            <span class="readonly-pill" title="Los datos son administrados únicamente por el propietario de la hoja de cálculo">
+              <span class="readonly-dot"></span>
+              Solo lectura
+            </span>
+          </h1>
+          <p>Seguimiento compartido por fecha, VIN, tipo de unidad, orden de taller y factura final</p>
+        </div>
+      </div>
+
+      <div class="actions no-print">
+        <button id="btn-refresh" type="button" class="btn" title="Volver a leer los datos desde Google Sheets">
+          <svg id="refresh-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span>Actualizar</span>
+        </button>
+
+        <button id="btn-export" type="button" class="btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Exportar CSV</span>
+        </button>
+
+        <button id="btn-print" type="button" class="btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          <span>Imprimir</span>
+        </button>
+
+        <a id="btn-edit-sheet" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" title="Solo el propietario autorizado en Google puede editar la hoja">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+          </svg>
+          <span>Administrar datos</span>
+        </a>
+
+        <button id="btn-theme" type="button" class="btn btn-icon" aria-label="Cambiar tema claro u oscuro" title="Cambiar tema">
+          <svg id="theme-icon-sun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status / Setup Banner -->
+    <div id="sync-banner" class="banner hidden no-print">
+      <div class="banner-text">
+        <strong id="banner-title">Sincronización pendiente</strong>
+        <span id="banner-desc"></span>
+      </div>
+      <div class="actions">
+        <a id="banner-sheet-link" href="#" target="_blank" rel="noopener noreferrer" class="btn">Abrir Google Sheet</a>
+        <button id="btn-retry-sync" type="button" class="btn btn-primary">Reintentar</button>
+      </div>
+    </div>
+
+    <!-- KPI Grid -->
+    <section class="kpi-grid" aria-label="Indicadores clave">
+      <div class="kpi-card">
+        <span class="kpi-label">Baterías otorgadas</span>
+        <div class="kpi-mid">
+          <span id="kpi-total" class="kpi-value tabular">—</span>
+          <span id="kpi-total-sub" class="kpi-sub tabular">Cargando...</span>
+        </div>
+        <div class="progress"><div id="kpi-total-bar" style="width:0%;background:var(--chart-1);"></div></div>
+      </div>
+
+      <button id="kpi-card-invoiced" type="button" class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Con factura final</span>
+          <span id="kpi-invoiced-pct" class="tabular" style="font-size:12px;font-weight:700;color:var(--success);">0%</span>
+        </div>
+        <div class="kpi-mid">
+          <span id="kpi-invoiced" class="kpi-value tabular">—</span>
+          <span class="kpi-sub">Cerradas</span>
+        </div>
+        <div class="progress"><div id="kpi-invoiced-bar" style="width:0%;background:var(--success);"></div></div>
+      </button>
+
+      <button id="kpi-card-pending" type="button" class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Pendientes de factura</span>
+          <span id="kpi-pending-pct" class="tabular" style="font-size:12px;font-weight:700;color:var(--warning);">0%</span>
+        </div>
+        <div class="kpi-mid">
+          <span id="kpi-pending" class="kpi-value tabular">—</span>
+          <span class="kpi-sub">Clic para filtrar</span>
+        </div>
+        <div class="progress"><div id="kpi-pending-bar" style="width:0%;background:var(--warning);"></div></div>
+      </button>
+
+      <div class="kpi-card">
+        <span class="kpi-label">Antigüedad prom. pendiente</span>
+        <div class="kpi-mid">
+          <span id="kpi-avg-days" class="kpi-value tabular">—</span>
+          <span id="kpi-overdue-label" class="kpi-sub tabular">0 &gt; 15 días</span>
+        </div>
+        <div class="progress"><div id="kpi-avg-bar" style="width:0%;background:var(--error);"></div></div>
+      </div>
+    </section>
+
+    <!-- Charts -->
+    <section class="charts-grid" aria-label="Gráficas">
+      <div class="card chart-card">
+        <div class="chart-head">
+          <div>
+            <h2>Entregas por mes</h2>
+            <p>Haz clic en un mes para filtrar la tabla</p>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--success);"></span>Facturada</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--warning);"></span>Pendiente</span>
+          </div>
+        </div>
+        <div id="chart-monthly" class="chart-body"></div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-head">
+          <div>
+            <h2>Por tipo de unidad</h2>
+            <p>Haz clic en un modelo para filtrar</p>
+          </div>
+          <span id="chart-types-count" class="tabular" style="font-size:12px;color:var(--text-muted);">0 tipos</span>
+        </div>
+        <div id="chart-types" class="type-list"></div>
+      </div>
+    </section>
+
+    <!-- Table Card -->
+    <section class="card table-card">
+      <div class="toolbar no-print">
+        <div class="toolbar-row">
+          <div class="search-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="search-input" type="search" class="input search-input" placeholder="Buscar por VIN, orden de taller, factura final, modelo o cliente..." />
+          </div>
+          <div class="seg-wrap">
+            <div class="segmented" role="tablist" aria-label="Estatus">
+              <button type="button" data-status="all" class="seg-btn active">Todas</button>
+              <button type="button" data-status="invoiced" class="seg-btn">Facturadas</button>
+              <button type="button" data-status="pending" class="seg-btn">Pendientes</button>
+            </div>
+            <button id="btn-toggle-filters" type="button" class="btn mobile-only">Filtros</button>
+          </div>
+        </div>
+
+        <div id="filters-secondary" class="filters-secondary">
+          <label class="filter-field">
+            <span>Tipo de unidad</span>
+            <select id="filter-type" class="input">
+              <option value="">Todos los modelos</option>
+            </select>
+          </label>
+          <label class="filter-field">
+            <span>Desde</span>
+            <input id="filter-from" type="date" class="input tabular" />
+          </label>
+          <label class="filter-field">
+            <span>Hasta</span>
+            <input id="filter-to" type="date" class="input tabular" />
+          </label>
+          <div class="toolbar-right">
+            <span id="results-summary" class="tabular">0 registros</span>
+            <button id="btn-reset-filters" type="button" class="btn hidden" style="color:var(--primary);border-color:transparent;background:transparent;padding:6px 8px;">Limpiar filtros</button>
+          </div>
+        </div>
+
+        <div id="active-chips" class="chips hidden"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><button type="button" class="sort-btn" data-sort="fecha">Fecha <span class="sort-icon" data-for="fecha"></span></button></th>
+              <th><button type="button" class="sort-btn" data-sort="vin">VIN de unidad <span class="sort-icon" data-for="vin"></span></button></th>
+              <th><button type="button" class="sort-btn" data-sort="tipoUnidad">Tipo de unidad <span class="sort-icon" data-for="tipoUnidad"></span></button></th>
+              <th><button type="button" class="sort-btn" data-sort="ordenTaller">Orden de taller <span class="sort-icon" data-for="ordenTaller"></span></button></th>
+              <th><button type="button" class="sort-btn" data-sort="facturaFinal">Factura final <span class="sort-icon" data-for="facturaFinal"></span></button></th>
+              <th><button type="button" class="sort-btn" data-sort="estatus">Estatus <span class="sort-icon" data-for="estatus"></span></button></th>
+              <th>Observaciones</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+
+      <div id="mobile-list" class="mobile-list"></div>
+
+      <div id="empty-state" class="empty hidden">
+        <h3 id="empty-title">Sin registros</h3>
+        <p id="empty-desc">No hay baterías que coincidan con los filtros seleccionados.</p>
+        <button id="btn-empty-reset" type="button" class="btn hidden" style="margin-top:6px;">Quitar filtros</button>
+      </div>
+
+      <footer class="footer">
+        <span id="sync-status" class="tabular">Conectando con Google Sheets...</span>
+        <span class="no-print">
+          Fuente protegida (solo el propietario edita) ·
+          <a id="footer-sheet-link" href="#" target="_blank" rel="noopener noreferrer">Ver hoja origen</a>
+        </span>
+      </footer>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toast-dot" class="toast-dot" style="background:var(--success);"></span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    (() => {
+      // === CONFIGURACIÓN DE LA FUENTE COMPARTIDA ===
+      const SHEET_ID = '1JlEGuRDrV1XGZZ24ePYlzKLkenhrferuA_uAs0NCBw4';
+      const SHEET_TAB = 'Registros';
+      const SHEET_EDIT_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
+      const DEFAULT_TYPES = ['Kwid', 'Kwid Etech', 'Oroch', 'Duster', 'Kardian', 'Arkana', 'Boreal', 'Koleos', 'Kangoo', 'Master'];
+      const MONTH_NAMES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      const CHART_COLORS = [
+        'var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)',
+        'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'
+      ];
+      const AUTO_REFRESH_MS = 60000;
+      const THEME_KEY = 'baterias_dashboard_theme_v1';
+
+      const el = (id) => document.getElementById(id);
+      el('btn-edit-sheet').href = SHEET_EDIT_URL;
+      el('banner-sheet-link').href = SHEET_EDIT_URL;
+      el('footer-sheet-link').href = SHEET_EDIT_URL;
+
+      // Theme init
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        el('theme-icon-sun').classList.toggle('hidden', theme !== 'dark');
+        el('theme-icon-moon').classList.toggle('hidden', theme === 'dark');
+      }
+      function getInitialTheme() {
+        try {
+          const saved = window.localStorage.getItem(THEME_KEY);
+          if (saved === 'dark' || saved === 'light') return saved;
+        } catch (e) {}
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      applyTheme(getInitialTheme());
+      el('btn-theme').addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try { window.localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      });
+
+      const state = {
+        records: [],
+        loadedOnce: false,
+        syncing: false,
+        lastSync: null,
+        filters: { search: '', status: 'all', tipo: '', from: '', to: '', month: '' },
+        sort: { field: 'fecha', dir: 'desc' }
+      };
+
+      let toastTimer = null;
+      function showToast(msg, tone = 'success') {
+        const t = el('toast');
+        el('toast-msg').textContent = msg;
+        el('toast-dot').style.background = tone === 'error' ? 'var(--error)' : tone === 'warning' ? 'var(--warning)' : 'var(--success)';
+        t.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function getTodayISO() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      }
+
+      function daysBetween(fromISO, toISO) {
+        if (!fromISO || !toISO) return 0;
+        const [fy, fm, fd] = fromISO.split('-').map(Number);
+        const [ty, tm, td] = toISO.split('-').map(Number);
+        if (!fy || !ty) return 0;
+        return Math.max(0, Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86400000));
+      }
+
+      function formatDateES(iso) {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '—';
+        const [y, m, d] = iso.split('-');
+        return `${d}/${m}/${y}`;
+      }
+
+      function formatMonthLabel(ym) {
+        const [y, m] = ym.split('-').map(Number);
+        return `${MONTH_NAMES[(m - 1) % 12]} ${String(y).slice(2)}`;
+      }
+
+      function isInvoiced(r) {
+        return Boolean(r.facturaFinal && r.facturaFinal.trim().length > 0);
+      }
+
+      function normalizeDate(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+        const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+        const gviz = s.match(/^Date\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})\)$/);
+        if (gviz) return `${gviz[1]}-${String(Number(gviz[2]) + 1).padStart(2, '0')}-${String(gviz[3]).padStart(2, '0')}`;
+        return '';
+      }
+
+      function normalizeHeader(h) {
+        return String(h || '').toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, ' ').trim();
+      }
+
+      function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') { field += '"'; i++; }
+              else inQuotes = false;
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') inQuotes = true;
+            else if (ch === ',') { row.push(field.trim()); field = ''; }
+            else if (ch === '\n' || ch === '\r') {
+              if (ch === '\r' && text[i + 1] === '\n') i++;
+              row.push(field.trim());
+              if (row.some(c => c.length > 0)) rows.push(row);
+              row = []; field = '';
+            } else {
+              field += ch;
+            }
+          }
+        }
+        row.push(field.trim());
+        if (row.some(c => c.length > 0)) rows.push(row);
+        return rows;
+      }
+
+      function rowsToRecords(rows) {
+        if (!rows || rows.length < 1) return [];
+        const headers = rows[0].map(normalizeHeader);
+        const findCol = (aliases) => {
+          for (const alias of aliases) {
+            const idx = headers.findIndex(h => h === alias || h.includes(alias));
+            if (idx >= 0) return idx;
+          }
+          return -1;
+        };
+        const idxFecha = findCol(['fecha', 'date']);
+        const idxVin = findCol(['vin de unidad', 'vin', 'serie', 'niv']);
+        const idxTipo = findCol(['tipo de unidad', 'tipo', 'modelo', 'vehiculo']);
+        const idxOrden = findCol(['orden de taller', 'orden', 'taller', 'ot']);
+        const idxFactura = findCol(['factura final', 'factura', 'folio']);
+        const idxCliente = findCol(['cliente', 'customer']);
+        const idxNotas = findCol(['observaciones', 'observacion', 'nota', 'motivo', 'comentario']);
+
+        if (idxVin < 0 && idxOrden < 0) {
+          throw new Error('Formato de hoja no reconocido');
+        }
+
+        const out = [];
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i];
+          const vin = idxVin >= 0 ? String(r[idxVin] || '').toUpperCase().trim() : '';
+          const orden = idxOrden >= 0 ? String(r[idxOrden] || '').toUpperCase().trim() : '';
+          const fechaRaw = idxFecha >= 0 ? r[idxFecha] : '';
+          if (!vin && !orden && !fechaRaw) continue;
+
+          const facRaw = idxFactura >= 0 ? String(r[idxFactura] || '').trim().toUpperCase() : '';
+          const factura = (facRaw === 'PENDIENTE' || facRaw === 'SIN FACTURA' || facRaw === '-') ? '' : facRaw;
+
+          out.push({
+            fecha: normalizeDate(fechaRaw),
+            vin: vin || '—',
+            tipoUnidad: idxTipo >= 0 ? (String(r[idxTipo] || '').trim() || 'Sin especificar') : 'Sin especificar',
+            ordenTaller: orden || '—',
+            facturaFinal: factura,
+            cliente: idxCliente >= 0 ? String(r[idxCliente] || '').trim() : '',
+            notas: idxNotas >= 0 ? String(r[idxNotas] || '').trim() : ''
+          });
+        }
+        return out;
+      }
+
+      function showBanner(type, title, desc) {
+        const b = el('sync-banner');
+        b.className = 'banner no-print' + (type === 'error' ? ' banner-err' : type === 'info' ? ' banner-info' : '');
+        el('banner-title').textContent = title;
+        el('banner-desc').textContent = desc;
+      }
+      function hideBanner() {
+        el('sync-banner').classList.add('hidden');
+      }
+
+      function fetchViaJSONP() {
+        return new Promise((resolve, reject) => {
+          const cbName = '__gsheetsCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+          const script = document.createElement('script');
+          const timer = setTimeout(() => { cleanup(); reject(new Error('Tiempo de espera agotado')); }, 12000);
+          function cleanup() {
+            clearTimeout(timer);
+            try { delete window[cbName]; } catch (e) {}
+            if (script.parentNode) script.parentNode.removeChild(script);
+          }
+          window[cbName] = (resp) => {
+            cleanup();
+            if (!resp || resp.status !== 'ok' || !resp.table) {
+              reject(new Error('La hoja aún no es pública en modo lectura'));
+              return;
+            }
+            const headers = resp.table.cols.map(c => c.label || '');
+            const rows = [headers];
+            (resp.table.rows || []).forEach(tr => {
+              rows.push((tr.c || []).map(cell => {
+                if (!cell) return '';
+                if (typeof cell.v === 'string' && cell.v.startsWith('Date(')) return normalizeDate(cell.v);
+                return cell.f != null ? String(cell.f) : String(cell.v ?? '');
+              }));
+            });
+            resolve(rows);
+          };
+          script.onerror = () => { cleanup(); reject(new Error('No se pudo conectar (verifica que la hoja esté compartida como Lector)')); };
+          script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?sheet=${encodeURIComponent(SHEET_TAB)}&tqx=responseHandler:${cbName}&t=${Date.now()}`;
+          document.head.appendChild(script);
+        });
+      }
+
+      async function loadFromSheet(manual = false) {
+        if (state.syncing) return;
+        state.syncing = true;
+        el('btn-refresh').disabled = true;
+        el('refresh-icon').classList.add('spin');
+
+        const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_TAB)}&t=${Date.now()}`;
+        try {
+          let rows;
+          try {
+            const resp = await fetch(csvUrl, { cache: 'no-store' });
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const text = await resp.text();
+            if (/^\s*</.test(text) || text.toLowerCase().includes('accounts.google.com/servicelogin')) {
+              throw new Error('PERMISSION_REQUIRED');
+            }
+            rows = parseCSV(text);
+          } catch (fetchErr) {
+            if (fetchErr && fetchErr.message === 'PERMISSION_REQUIRED') throw fetchErr;
+            // Fallback JSONP (avoids strict CORS issues on some environments)
+            rows = await fetchViaJSONP();
+          }
+
+          state.records = rowsToRecords(rows);
+          state.loadedOnce = true;
+          state.lastSync = new Date();
+          hideBanner();
+          render();
+          if (manual) showToast(`Datos actualizados (${state.records.length} registros).`);
+        } catch (err) {
+          console.warn('Sync error:', err);
+          const isPerm = err && err.message === 'PERMISSION_REQUIRED';
+          if (isPerm || !state.loadedOnce) {
+            showBanner(
+              'warning',
+              'Falta habilitar lectura compartida en Google Sheets',
+              'Abre la hoja → clic en "Compartir" → en Acceso general selecciona "Cualquier persona con el enlace" y rol "Lector". Solo tu cuenta podrá editar.'
+            );
+            el('sync-status').textContent = 'Esperando permiso de solo lectura en Google Sheets';
+          } else {
+            showBanner('error', 'No se pudo actualizar en este momento', 'Se mantienen los últimos datos cargados. Reintenta en unos segundos.');
+          }
+          render();
+          if (manual) showToast('No se pudieron cargar los datos de la hoja.', 'warning');
+        } finally {
+          state.syncing = false;
+          el('btn-refresh').disabled = false;
+          el('refresh-icon').classList.remove('spin');
+        }
+      }
+
+      // Filters & Sorting
+      function getFilteredRecords(ignoreMonth = false) {
+        const q = state.filters.search.trim().toLowerCase();
+        return state.records.filter(r => {
+          if (state.filters.status === 'invoiced' && !isInvoiced(r)) return false;
+          if (state.filters.status === 'pending' && isInvoiced(r)) return false;
+          if (state.filters.tipo && r.tipoUnidad !== state.filters.tipo) return false;
+          if (state.filters.from && r.fecha < state.filters.from) return false;
+          if (state.filters.to && r.fecha > state.filters.to) return false;
+          if (!ignoreMonth && state.filters.month && !(r.fecha || '').startsWith(state.filters.month)) return false;
+          if (q) {
+            const hay = [
+              r.fecha, formatDateES(r.fecha), r.vin, r.tipoUnidad,
+              r.ordenTaller, r.facturaFinal || 'pendiente', r.cliente || '', r.notas || ''
+            ].join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function sortRecords(list) {
+        const { field, dir } = state.sort;
+        const mult = dir === 'asc' ? 1 : -1;
+        return [...list].sort((a, b) => {
+          const va = field === 'estatus' ? (isInvoiced(a) ? '1' : '0') : String(a[field] || '');
+          const vb = field === 'estatus' ? (isInvoiced(b) ? '1' : '0') : String(b[field] || '');
+          const cmp = va.localeCompare(vb, 'es', { numeric: true, sensitivity: 'base' });
+          if (cmp !== 0) return cmp * mult;
+          return String(b.fecha || '').localeCompare(String(a.fecha || ''));
+        });
+      }
+
+      function syncTypeDropdown() {
+        const current = state.filters.tipo;
+        const defaultSet = new Set(DEFAULT_TYPES);
+        const present = new Set(state.records.map(r => r.tipoUnidad).filter(Boolean));
+        const ordered = DEFAULT_TYPES.filter(t => present.has(t));
+        const extras = Array.from(present).filter(t => !defaultSet.has(t)).sort((a, b) => a.localeCompare(b, 'es'));
+        const list = [...ordered, ...extras];
+        const sel = el('filter-type');
+        sel.innerHTML = '<option value="">Todos los modelos</option>' +
+          list.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+        sel.value = list.includes(current) ? current : '';
+        if (!list.includes(current)) state.filters.tipo = '';
+      }
+
+      function renderKPIs(filtered) {
+        const total = filtered.length;
+        const today = getTodayISO();
+        const curMonth = today.slice(0, 7);
+        const thisMonth = filtered.filter(r => (r.fecha || '').startsWith(curMonth)).length;
+        const invoiced = filtered.filter(isInvoiced).length;
+        const pendingList = filtered.filter(r => !isInvoiced(r));
+        const pending = pendingList.length;
+        const pctInv = total ? Math.round((invoiced / total) * 100) : 0;
+        const pctPen = total ? Math.round((pending / total) * 100) : 0;
+
+        let avgDays = 0, overdue = 0;
+        if (pending > 0) {
+          const ages = pendingList.map(r => daysBetween(r.fecha, today));
+          avgDays = Math.round(ages.reduce((a, b) => a + b, 0) / pending);
+          overdue = ages.filter(d => d > 15).length;
+        }
+
+        el('kpi-total').textContent = state.loadedOnce ? total : '—';
+        el('kpi-total-sub').textContent = state.loadedOnce ? `${thisMonth} en ${formatMonthLabel(curMonth)}` : 'Cargando...';
+        el('kpi-total-bar').style.width = total > 0 ? '100%' : '0%';
+
+        el('kpi-invoiced').textContent = state.loadedOnce ? invoiced : '—';
+        el('kpi-invoiced-pct').textContent = `${pctInv}%`;
+        el('kpi-invoiced-bar').style.width = `${pctInv}%`;
+
+        el('kpi-pending').textContent = state.loadedOnce ? pending : '—';
+        el('kpi-pending-pct').textContent = `${pctPen}%`;
+        el('kpi-pending-bar').style.width = `${pctPen}%`;
+
+        el('kpi-avg-days').textContent = state.loadedOnce ? `${avgDays} d` : '—';
+        el('kpi-overdue-label').textContent = `${overdue} > 15 días`;
+        el('kpi-avg-bar').style.width = `${Math.min(100, Math.round((avgDays / 30) * 100))}%`;
+
+        el('kpi-card-invoiced').style.borderColor = state.filters.status === 'invoiced' ? 'var(--success)' : '';
+        el('kpi-card-pending').style.borderColor = state.filters.status === 'pending' ? 'var(--warning)' : '';
+      }
+
+      function renderMonthlyChart() {
+        const container = el('chart-monthly');
+        const base = getFilteredRecords(true);
+        if (base.length === 0) {
+          container.innerHTML = `<p style="font-size:12.5px;color:var(--text-muted);">${state.loadedOnce ? 'Sin datos para mostrar por mes' : 'Cargando gráfica...'}</p>`;
+          return;
+        }
+        const map = new Map();
+        base.forEach(r => {
+          const ym = (r.fecha || '').slice(0, 7);
+          if (!/^\d{4}-\d{2}$/.test(ym)) return;
+          if (!map.has(ym)) map.set(ym, { ym, invoiced: 0, pending: 0 });
+          const item = map.get(ym);
+          if (isInvoiced(r)) item.invoiced++; else item.pending++;
+        });
+        const series = Array.from(map.values()).sort((a, b) => a.ym.localeCompare(b.ym)).slice(-8);
+        if (series.length === 0) {
+          container.innerHTML = '<p style="font-size:12.5px;color:var(--text-muted);">Agrega fechas válidas para graficar por mes</p>';
+          return;
+        }
+
+        const maxVal = Math.max(1, ...series.map(s => s.invoiced + s.pending));
+        const width = Math.max(320, series.length * 64 + 48);
+        const height = 210;
+        const pL = 30, pR = 14, pT = 22, pB = 38;
+        const plotW = width - pL - pR, plotH = height - pT - pB;
+        const slotW = plotW / series.length;
+        const barW = Math.min(38, Math.max(20, slotW * 0.56));
+        const ticks = Math.min(4, maxVal);
+
+        let grid = '';
+        for (let i = 0; i <= ticks; i++) {
+          const val = Math.round((maxVal * i) / ticks);
+          const y = pT + plotH - (val / maxVal) * plotH;
+          grid += `<line x1="${pL}" y1="${y}" x2="${width - pR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${i === 0 ? '' : '3 3'}" />`;
+          grid += `<text x="${pL - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--text-muted)">${val}</text>`;
+        }
+
+        const bars = series.map((s, idx) => {
+          const total = s.invoiced + s.pending;
+          const x = pL + idx * slotW + (slotW - barW) / 2;
+          const hInv = (s.invoiced / maxVal) * plotH;
+          const hPen = (s.pending / maxVal) * plotH;
+          const yInv = pT + plotH - hInv;
+          const yPen = yInv - hPen;
+          const selected = state.filters.month === s.ym;
+          const dimmed = state.filters.month && !selected;
+          return `
+            <g class="bar-hover" data-month="${s.ym}" style="opacity:${dimmed ? 0.4 : 1};">
+              <title>${formatMonthLabel(s.ym)} · Total: ${total} (${s.invoiced} facturadas, ${s.pending} pendientes)</title>
+              ${selected ? `<rect x="${x - 4}" y="${pT - 4}" width="${barW + 8}" height="${plotH + 8}" rx="6" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="3 2"/>` : ''}
+              <rect x="${x - 4}" y="${pT}" width="${barW + 8}" height="${plotH}" fill="transparent"/>
+              ${s.invoiced > 0 ? `<rect x="${x}" y="${yInv}" width="${barW}" height="${hInv}" rx="${s.pending === 0 ? 4 : 2}" fill="var(--success)"/>` : ''}
+              ${s.pending > 0 ? `<rect x="${x}" y="${yPen}" width="${barW}" height="${hPen}" rx="4" fill="var(--warning)"/>` : ''}
+              <text x="${x + barW / 2}" y="${Math.min(yPen, yInv) - 6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">${total}</text>
+              <text x="${x + barW / 2}" y="${height - 14}" text-anchor="middle" font-size="12" font-weight="${selected ? '700' : '500'}" fill="${selected ? 'var(--primary)' : 'var(--text-muted)'}">${formatMonthLabel(s.ym)}</text>
+            </g>`;
+        }).join('');
+
+        container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" style="width:100%;height:auto;max-height:225px;min-width:${Math.min(width, 300)}px;">${grid}${bars}</svg>`;
+        container.querySelectorAll('[data-month]').forEach(node => {
+          node.addEventListener('click', () => {
+            const ym = node.getAttribute('data-month');
+            state.filters.month = state.filters.month === ym ? '' : ym;
+            render();
+          });
+        });
+      }
+
+      function renderTypesChart(filtered) {
+        const container = el('chart-types');
+        if (filtered.length === 0) {
+          el('chart-types-count').textContent = '0 tipos';
+          container.innerHTML = `<p style="font-size:12.5px;color:var(--text-muted);text-align:center;">${state.loadedOnce ? 'Sin datos para distribuir' : 'Cargando...'}</p>`;
+          return;
+        }
+        const counts = new Map();
+        filtered.forEach(r => counts.set(r.tipoUnidad, (counts.get(r.tipoUnidad) || 0) + 1));
+        const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+        const maxVal = sorted[0][1];
+        el('chart-types-count').textContent = `${sorted.length} ${sorted.length === 1 ? 'tipo' : 'tipos'}`;
+
+        container.innerHTML = sorted.slice(0, 10).map(([type, count], idx) => {
+          const pct = Math.round((count / filtered.length) * 100);
+          const barPct = Math.round((count / maxVal) * 100);
+          const active = state.filters.tipo === type;
+          return `
+            <button type="button" class="type-btn ${active ? 'active' : ''}" data-chart-type="${escapeHtml(type)}">
+              <div class="type-row">
+                <span class="type-name">${escapeHtml(type)}</span>
+                <span class="type-meta tabular"><strong>${count}</strong> · ${pct}%</span>
+              </div>
+              <div class="type-bar"><div style="width:${barPct}%;background:${CHART_COLORS[idx % CHART_COLORS.length]};"></div></div>
+            </button>`;
+        }).join('');
+
+        container.querySelectorAll('[data-chart-type]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = btn.getAttribute('data-chart-type');
+            state.filters.tipo = state.filters.tipo === t ? '' : t;
+            el('filter-type').value = state.filters.tipo;
+            render();
+          });
+        });
+      }
+
+      function renderChips() {
+        const f = state.filters;
+        const chips = [];
+        if (f.search) chips.push({ key: 'search', label: `Búsqueda: "${f.search}"` });
+        if (f.status !== 'all') chips.push({ key: 'status', label: f.status === 'invoiced' ? 'Estatus: Facturadas' : 'Estatus: Pendientes' });
+        if (f.tipo) chips.push({ key: 'tipo', label: `Modelo: ${f.tipo}` });
+        if (f.month) chips.push({ key: 'month', label: `Mes: ${formatMonthLabel(f.month)}` });
+        if (f.from) chips.push({ key: 'from', label: `Desde: ${formatDateES(f.from)}` });
+        if (f.to) chips.push({ key: 'to', label: `Hasta: ${formatDateES(f.to)}` });
+
+        const wrap = el('active-chips');
+        el('btn-reset-filters').classList.toggle('hidden', chips.length === 0);
+        if (chips.length === 0) {
+          wrap.classList.add('hidden');
+          wrap.innerHTML = '';
+          return;
+        }
+        wrap.classList.remove('hidden');
+        wrap.innerHTML = chips.map(c => `<button type="button" class="chip" data-chip="${c.key}">${escapeHtml(c.label)} <span aria-hidden="true">×</span></button>`).join('');
+        wrap.querySelectorAll('[data-chip]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const k = btn.getAttribute('data-chip');
+            if (k === 'status') state.filters.status = 'all';
+            else state.filters[k] = '';
+            if (k === 'search') el('search-input').value = '';
+            if (k === 'tipo') el('filter-type').value = '';
+            if (k === 'from') el('filter-from').value = '';
+            if (k === 'to') el('filter-to').value = '';
+            render();
+          });
+        });
+      }
+
+      function renderTable(list) {
+        const tbody = el('table-body');
+        const mobile = el('mobile-list');
+        const empty = el('empty-state');
+        const today = getTodayISO();
+
+        if (list.length === 0) {
+          tbody.innerHTML = '';
+          mobile.innerHTML = '';
+          empty.classList.remove('hidden');
+          if (!state.loadedOnce) {
+            el('empty-title').textContent = 'Sin datos cargados todavía';
+            el('empty-desc').textContent = 'Cuando la hoja de Google tenga permiso de "Cualquier persona con el enlace → Lector", los registros aparecerán aquí automáticamente.';
+            el('btn-empty-reset').classList.add('hidden');
+          } else if (state.records.length === 0) {
+            el('empty-title').textContent = 'La hoja no tiene registros aún';
+            el('empty-desc').textContent = 'Cuando el propietario capture filas en Google Sheets, aparecerán aquí automáticamente.';
+            el('btn-empty-reset').classList.add('hidden');
+          } else {
+            el('empty-title').textContent = 'Sin coincidencias';
+            el('empty-desc').textContent = 'Ajusta la búsqueda o quita algún filtro activo.';
+            el('btn-empty-reset').classList.remove('hidden');
+          }
+          return;
+        }
+        empty.classList.add('hidden');
+
+        tbody.innerHTML = list.map(r => {
+          const inv = isInvoiced(r);
+          const age = daysBetween(r.fecha, today);
+          const overdue = !inv && age > 15;
+          const bClass = inv ? 'badge-ok' : overdue ? 'badge-overdue' : 'badge-pending';
+          const bText = inv ? 'Facturada' : `Pendiente (${age}d)`;
+          return `
+            <tr>
+              <td class="tabular" style="white-space:nowrap;">${formatDateES(r.fecha)}</td>
+              <td style="white-space:nowrap;">
+                <div class="mono" style="font-weight:600;letter-spacing:0.02em;">${escapeHtml(r.vin)}</div>
+                ${r.cliente ? `<div class="cell-sub">${escapeHtml(r.cliente)}</div>` : ''}
+              </td>
+              <td><span class="type-tag">${escapeHtml(r.tipoUnidad)}</span></td>
+              <td class="mono" style="white-space:nowrap;">${escapeHtml(r.ordenTaller)}</td>
+              <td class="mono" style="white-space:nowrap;">${inv ? `<strong>${escapeHtml(r.facturaFinal)}</strong>` : '<span style="color:var(--text-muted);">Sin factura</span>'}</td>
+              <td><span class="badge tabular ${bClass}">${bText}</span></td>
+              <td style="color:var(--text-muted);max-width:260px;">${escapeHtml(r.notas || '—')}</td>
+            </tr>`;
+        }).join('');
+
+        mobile.innerHTML = list.map(r => {
+          const inv = isInvoiced(r);
+          const age = daysBetween(r.fecha, today);
+          const overdue = !inv && age > 15;
+          const bClass = inv ? 'badge-ok' : overdue ? 'badge-overdue' : 'badge-pending';
+          const bText = inv ? 'Facturada' : `Pendiente (${age}d)`;
+          return `
+            <article class="m-card">
+              <div class="m-head">
+                <div style="min-width:0;">
+                  <div class="m-vin mono">${escapeHtml(r.vin)}</div>
+                  <div class="m-meta tabular">${formatDateES(r.fecha)} · ${escapeHtml(r.tipoUnidad)}</div>
+                </div>
+                <span class="badge tabular ${bClass}">${bText}</span>
+              </div>
+              <div class="m-grid">
+                <div><div class="m-label">Orden de taller</div><div class="m-val mono">${escapeHtml(r.ordenTaller)}</div></div>
+                <div><div class="m-label">Factura final</div><div class="m-val mono" style="${inv ? '' : 'color:var(--text-muted);font-weight:500;'}">${inv ? escapeHtml(r.facturaFinal) : 'Pendiente'}</div></div>
+              </div>
+              ${(r.cliente || r.notas) ? `<div class="m-note">${escapeHtml([r.cliente, r.notas].filter(Boolean).join(' — '))}</div>` : ''}
+            </article>`;
+        }).join('');
+      }
+
+      function render() {
+        syncTypeDropdown();
+        const filtered = sortRecords(getFilteredRecords(false));
+        el('results-summary').textContent = `${filtered.length} de ${state.records.length} ${state.records.length === 1 ? 'registro' : 'registros'}`;
+
+        document.querySelectorAll('.seg-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-status') === state.filters.status);
+        });
+        document.querySelectorAll('.sort-icon').forEach(sp => {
+          const f = sp.getAttribute('data-for');
+          if (state.sort.field === f) {
+            sp.textContent = state.sort.dir === 'asc' ? '↑' : '↓';
+            sp.style.color = 'var(--primary)';
+            sp.style.opacity = '1';
+          } else {
+            sp.textContent = '↕';
+            sp.style.color = 'var(--text-muted)';
+            sp.style.opacity = '0.5';
+          }
+        });
+
+        if (state.lastSync) {
+          el('sync-status').textContent = `Última actualización: ${state.lastSync.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · Auto-actualización cada 60s`;
+        }
+
+        renderChips();
+        renderKPIs(filtered);
+        renderMonthlyChart();
+        renderTypesChart(filtered);
+        renderTable(filtered);
+      }
+
+      function resetFilters() {
+        state.filters = { search: '', status: 'all', tipo: '', from: '', to: '', month: '' };
+        el('search-input').value = '';
+        el('filter-type').value = '';
+        el('filter-from').value = '';
+        el('filter-to').value = '';
+        render();
+      }
+
+      function csvCell(val) {
+        const s = String(val ?? '');
+        return /[",;\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }
+
+      function exportCSV() {
+        const list = sortRecords(getFilteredRecords(false));
+        if (list.length === 0) { showToast('No hay registros para exportar.', 'warning'); return; }
+        const headers = ['Fecha', 'VIN de unidad', 'Tipo de unidad', 'Orden de taller', 'Factura final', 'Estatus', 'Cliente', 'Observaciones'];
+        const rows = list.map(r => [
+          r.fecha, r.vin, r.tipoUnidad, r.ordenTaller, r.facturaFinal || '',
+          isInvoiced(r) ? 'Facturada' : 'Pendiente', r.cliente || '', r.notas || ''
+        ].map(csvCell).join(','));
+        const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `control_baterias_${getTodayISO()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`CSV descargado (${list.length} registros).`);
+      }
+
+      // Wire controls
+      el('btn-refresh').addEventListener('click', () => loadFromSheet(true));
+      el('btn-retry-sync').addEventListener('click', () => loadFromSheet(true));
+      el('btn-export').addEventListener('click', exportCSV);
+      el('btn-print').addEventListener('click', () => window.print());
+      el('btn-reset-filters').addEventListener('click', resetFilters);
+      el('btn-empty-reset').addEventListener('click', resetFilters);
+      el('btn-toggle-filters').addEventListener('click', () => el('filters-secondary').classList.toggle('open'));
+
+      el('search-input').addEventListener('input', (e) => { state.filters.search = e.target.value; render(); });
+      el('filter-type').addEventListener('change', (e) => { state.filters.tipo = e.target.value; render(); });
+      el('filter-from').addEventListener('change', (e) => { state.filters.from = e.target.value; render(); });
+      el('filter-to').addEventListener('change', (e) => { state.filters.to = e.target.value; render(); });
+
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.filters.status = btn.getAttribute('data-status'); render(); });
+      });
+      el('kpi-card-invoiced').addEventListener('click', () => {
+        state.filters.status = state.filters.status === 'invoiced' ? 'all' : 'invoiced'; render();
+      });
+      el('kpi-card-pending').addEventListener('click', () => {
+        state.filters.status = state.filters.status === 'pending' ? 'all' : 'pending'; render();
+      });
+      document.querySelectorAll('.sort-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const f = btn.getAttribute('data-sort');
+          if (state.sort.field === f) state.sort.dir = state.sort.dir === 'asc' ? 'desc' : 'asc';
+          else { state.sort.field = f; state.sort.dir = f === 'fecha' ? 'desc' : 'asc'; }
+          render();
+        });
+      });
+
+      // Auto refresh every 60s when tab is visible
+      setInterval(() => {
+        if (document.visibilityState === 'visible') loadFromSheet(false);
+      }, AUTO_REFRESH_MS);
+
+      render();
+      loadFromSheet(false);
+    })();
+  </script>
+</body>
+</html>
